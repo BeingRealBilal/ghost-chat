@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost Chat</title>
+    <style>
+        :root {
+            --bg-color: #09090b;       /* Dark background */
+            --chat-bg: #18181b;        /* Panel background */
+            --border-color: #27272a;
+            --text-main: #ededed;
+            --text-muted: #a1a1aa;
+            --accent: #fff;
+            --premium: #fbbf24;
+            --user-bubble: #3f3f46;
+            --stranger-bubble: #000;
+            --font-stack: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-main); 
+            font-family: var(--font-stack); 
+            height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            overflow: hidden; 
+            /* Subtle grid pattern for Laptop */
+            background-image: radial-gradient(#27272a 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* --- LANDING SCREEN --- */
+        #landing-screen { 
+            background: var(--chat-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            text-align: center; 
+            width: 100%; 
+            max-width: 440px; 
+            padding: 40px; 
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- CHAT SCREEN (Desktop Default) --- */
+        #chat-screen { 
+            display: none; 
+            width: 90%;          
+            max-width: 1100px;   /* Wide on Laptop */
+            height: 85vh;        /* Floating card feel */
+            flex-direction: column; 
+            background: var(--chat-bg); 
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- TYPOGRAPHY & BUTTONS --- */
+        h1 { font-weight: 800; font-size: 2.5rem; letter-spacing: -0.05em; margin-bottom: 0.5rem; color: #fff; }
+        p.subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem; }
+
+        .filter-group { margin-bottom: 25px; text-align: left; }
+        .filter-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px; display: block; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+        .select-row { display: flex; gap: 10px; margin-bottom: 12px; }
+
+        .choice-btn {
+            flex: 1; background: #27272a; border: 1px solid transparent; color: var(--text-muted); padding: 12px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; font-weight: 500; transition: all 0.2s;
+        }
+        .choice-btn.active { background: var(--text-main); color: var(--bg-color); font-weight: 700; }
+        
+        /* Premium Styling */
+        .choice-btn.premium { border-color: #453815; color: #d4b465; position: relative; }
+        .choice-btn.premium.active { background: var(--premium); color: #000; border-color: var(--premium); }
+        .premium-badge { font-size: 0.6rem; position: absolute; top: -6px; right: -6px; background: var(--premium); color: #000; padding: 2px 6px; border-radius: 10px; font-weight: 800; }
+
+        .btn-start { background: var(--accent); color: var(--bg-color); border: none; padding: 16px; font-size: 1rem; font-weight: 700; border-radius: 16px; cursor: pointer; width: 100%; margin-top: 10px; }
+
+        /* --- CHAT UI --- */
+        header { padding: 15px 25px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: rgba(24, 24, 27, 0.95); }
+        
+        .status-text { font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .status-dot { height: 8px; width: 8px; background-color: #eab308; border-radius: 50%; display: inline-block; box-shadow: 0 0 10px rgba(234, 179, 8, 0.5); }
+        
+        .btn-skip, .btn-exit { background: transparent; border: 1px solid var(--border-color); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; color: var(--text-main); }
+        .btn-exit { border-color: transparent; color: #ef4444; }
+
+        #messages-container { 
+            flex-grow: 1; 
+            padding: 20px; 
+            overflow-y: auto; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+        }
+
+        .message { max-width: 70%; padding: 10px 16px; border-radius: 14px; font-size: 0.95rem; line-height: 1.4; word-wrap: break-word; }
+        .message.stranger { align-self: flex-start; background-color: var(--stranger-bubble); color: #ccc; border-bottom-left-radius: 2px; border: 1px solid #333; }
+        .message.user { align-self: flex-end; background-color: var(--user-bubble); color: #fff; border-bottom-right-radius: 2px; }
+        .system-message { align-self: center; color: #52525b; font-size: 0.8rem; margin: 10px 0; }
+
+        .input-area { padding: 15px 20px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; background: var(--chat-bg); align-items: center; }
+        input[type="text"] { flex-grow: 1; background: #27272a; border: none; color: var(--text-main); padding: 14px; border-radius: 10px; font-size: 1rem; }
+        .btn-send { background: var(--text-main); color: #000; border: none; padding: 0 20px; height: 45px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+
+        /* --- MOBILE RESPONSIVE TWEAKS --- */
+        @media (max-width: 768px) {
+            body { 
+                background: var(--chat-bg); /* No grid on mobile */
+                align-items: flex-start;    /* Push to top */
+            }
+
+            #landing-screen {
+                height: 100vh;
+                max-width: 100%;
+                border-radius: 0;
+                border: none;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                box-shadow: none;
+            }
+
+            #chat-screen {
+                width: 100%;
+                height: 100vh;  /* Full Screen */
+                max-width: 100%;
+                border-radius: 0;
+                border: none;
+            }
+            
+            header { padding: 15px; }
+            .message { max-width: 85%; } /* Bubbles wider on phone */
+            .input-area { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="landing-screen">
+        <h1>ghost chat</h1>
+        <div style="margin-bottom: 20px;">
+    <button id="btn-buy-premium" style="background: #fbbf24; border: none; padding: 5px 15px; border-radius: 20px; font-weight: bold; cursor: pointer;">
+        Simulate Buy Premium ($0)
+    </button>
+        </div>
+        <p class="subtitle">Talk to strangers. Real time.</p>
+
+        <div class="filter-group">
+            <span class="filter-label">I am</span>
+            <div class="select-row">
+                <button class="choice-btn active" id="btn-i-male">Male</button>
+                <button class="choice-btn" id="btn-i-female">Female</button>
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <span class="filter-label">Looking For</span>
+            <div class="select-row">
+                <button class="choice-btn active" id="btn-look-any">Everyone</button>
+            </div>
+            <div class="select-row">
+                <button class="choice-btn premium" id="btn-look-female">
+                    Female <span class="premium-badge">$</span>
+                </button>
+                <button class="choice-btn premium" id="btn-look-male">
+                    Male <span class="premium-badge">$</span>
+                </button>
+            </div>
+        </div>
+
+        <button class="btn-start" id="start-btn">Find Stranger</button>
+    </div>
+
+    <div id="chat-screen">
+  <header>
+            <button id="exit-btn" class="btn-exit">← Exit</button>
+            
+            <div class="status-text">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="status-label">Searching...</span>
+            </div>
+
+            <button class="btn-skip" id="skip-btn">Next ➔</button>
+        </header>
+
+        <div id="messages-container"></div>
+        <div id="typing-indicator" style="display: none; padding: 5px 20px; color: #a1a1aa; font-size: 0.8rem; font-style: italic;">
+            Stranger is typing...
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="chat-input" placeholder="Type a message..." autocomplete="off" disabled>
+            <button class="btn-send" id="send-btn">Send</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="client.js"></script> 
+</body>
+</html>
